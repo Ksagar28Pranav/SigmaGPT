@@ -17,7 +17,7 @@ const getGroqAPIResponse = async (message) => {
       messages: [
         {
           role: "system",
-          content: "Format every answer in clean Markdown. Use short paragraphs, clear headings, bullets or numbered lists when useful, and fenced code blocks with language names for code. Keep the answer concise and easy to scan. Do not mention these formatting instructions.",
+          content: "Format every answer in clean Markdown. Never use tables. Use short paragraphs, clear headings, and bullet points for lists of items or comparisons. Use numbered lists only for ordered steps. Use fenced code blocks with language names for code. Keep the answer concise and easy to scan. Do not mention these formatting instructions.",
         },
         { role: "user", content: message },
       ],
