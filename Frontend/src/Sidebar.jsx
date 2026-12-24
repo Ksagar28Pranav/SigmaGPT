@@ -10,6 +10,11 @@ function Sidebar() {
         try {
             const response = await fetch("/api/thread");
             const res = await response.json();
+
+            if(!response.ok || !Array.isArray(res)) {
+                throw new Error(res.error || "Failed to fetch threads");
+            }
+
             const filteredData = res.map(thread => ({threadId: thread.threadId, title: thread.title}));
             //console.log(filteredData);
             setAllThreads(filteredData);
@@ -37,6 +42,11 @@ function Sidebar() {
         try {
             const response = await fetch(`/api/thread/${newThreadId}`);
             const res = await response.json();
+
+            if(!response.ok || !Array.isArray(res)) {
+                throw new Error(res.error || "Failed to fetch chat");
+            }
+
             console.log(res);
             setPrevChats(res);
             setNewChat(false);
@@ -50,6 +60,11 @@ function Sidebar() {
         try {
             const response = await fetch(`/api/thread/${threadId}`, {method: "DELETE"});
             const res = await response.json();
+
+            if(!response.ok) {
+                throw new Error(res.error || "Failed to delete thread");
+            }
+
             console.log(res);
 
             //updated threads re-render

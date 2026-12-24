@@ -28,6 +28,11 @@ function ChatWindow() {
         try {
             const response = await fetch("/api/chat", options);
             const res = await response.json();
+
+            if(!response.ok) {
+                throw new Error(res.error || "Failed to generate reply");
+            }
+
             console.log(res);
             setReply(res.reply);
         } catch(err) {
