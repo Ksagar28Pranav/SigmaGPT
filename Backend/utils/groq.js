@@ -1,6 +1,47 @@
 import "dotenv/config";
 import OpenAI from "openai";
 
+export const convertPipeTableToBullets = (text) => {
+  if(!text.includes("|")) return text;
+
+  const rows = [...text.matchAll(/\|([^|]*)\|([^|]*)\|/g)]
+    .map(match => match.slice(1).map(value => value.trim()));
+  const separatorIndex = rows.findIndex(([left, right]) =>
+    /^:?-{3,}:?$/.test(left) && /^:?-{3,}:?$/.test(right)
+  );
+
+  if(separatorIndex < 0 || separatorIndex + 1 >= rows.length) {
+    return text;
+  }
+
+  const bullets = [];
+  for(const [label, detailValue] of rows.slice(separatorIndex + 1)) {
+    const cleanLabel = label.replace(/^\*\*(.+)\*\*$/, "$1");
+    const detail = detailValue
+      .replace(/<br\s*\/?>/gi, "; ")
+      .trim();
+
+    if(!detail) continue;
+
+    if(cleanLabel) {
+      bullets.push(`- **${cleanLabel}**: ${detail}`);
+    } else {
+      bullets.push(`- ${detail}`);
+    }
+  }
+
+  if(!bullets.length) return text;
+
+  const tableStart = text.indexOf("|");
+  const tableEnd = text.lastIndexOf("|") + 1;
+  const beforeTable = text.slice(0, tableStart).trim();
+  const afterTable = text.slice(tableEnd).trim();
+
+  return [beforeTable, bullets.join("\n"), afterTable]
+    .filter(Boolean)
+    .join("\n\n");
+};
+
 const getGroqAPIResponse = async (message) => {
   try {
     if(!process.env.GROQ_API_KEY) {
@@ -17,14 +58,15 @@ const getGroqAPIResponse = async (message) => {
       messages: [
         {
           role: "system",
-          content: "Format every answer in clean Markdown. Never use tables. Use short paragraphs, clear headings, and bullet points for lists of items or comparisons. Use numbered lists only for ordered steps. Use fenced code blocks with language names for code. Keep the answer concise and easy to scan. Do not mention these formatting instructions.",
+          content: "Every answer must be in point format. Return only Markdown bullet points. Put each fact or detail in a separate bullet. Use nested bullets for subdetails. Never output tables, headings, paragraphs, or numbered lists outside bullets. For code, place a fenced code block inside a bullet and label the language. Keep the answer concise and easy to scan. Do not mention these formatting instructions.",
         },
         { role: "user", content: message },
       ],
       temperature: 0.7,
     });
 
-    return completion.choices[0]?.message?.content || "No response received.";
+    const reply = completion.choices[0]?.message?.content || "No response received.";
+    return convertPipeTableToBullets(reply);
   } catch (err) {
     console.error("Groq API error:", err);
     return "Sorry, something went wrong while contacting Groq.";
