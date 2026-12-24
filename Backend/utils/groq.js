@@ -14,7 +14,14 @@ const getGroqAPIResponse = async (message) => {
 
     const completion = await groq.chat.completions.create({
       model: "openai/gpt-oss-20b",
-      messages: [{ role: "user", content: message }],
+      messages: [
+        {
+          role: "system",
+          content: "Format every answer in clean Markdown. Use short paragraphs, clear headings, bullets or numbered lists when useful, and fenced code blocks with language names for code. Keep the answer concise and easy to scan. Do not mention these formatting instructions.",
+        },
+        { role: "user", content: message },
+      ],
+      temperature: 0.7,
     });
 
     return completion.choices[0]?.message?.content || "No response received.";
